@@ -12,7 +12,7 @@
 <path d="M174,564 V588" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M174,677 V701" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M174,790 V814" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
-<path d="M174,921 V969" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M174,921 V945 H255.64 V969" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M174,1058 V1082" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M174,1171 V1203" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M174,1310 V1334" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
@@ -111,7 +111,7 @@
 <text x="28" y="1447.04" font-size="14" fill="#202c3a" font-weight="600">Rank and report hits</text>
 <text x="28" y="1467.32" font-size="12" fill="#56657a">Keep E ≤ 10 and at most 4,000 hits; enforce</text>
 <text x="28" y="1482.32" font-size="12" fill="#56657a">descending reported scores; write TSV.</text>
-<text x="28" y="1496.96" font-size="11" fill="#56657a">Drops: e &gt; 10 or rank &gt; 4,000</text>
+<text x="28" y="1496.96" font-size="11" fill="#56657a">Drops: E &gt; 10 or rank &gt; 4,000</text>
 </g>
 <g data-input="queries">
 <rect x="16" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
