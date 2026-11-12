@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Encode amino acids",
+    "Prepare composition scores",
+    "Index query seed words",
+    "Extend seed matches",
+    "Expand retrieval seeds",
+    "Rescan and combine candidates",
+    "Score local alignments",
+    "Select profile homologs",
+    "Build profiles and rescore",
+    "Check homolog support",
+    "Limit profile score gains",
+    "Rank and report hits"
+  ],
+  "tool": "ProfileScout",
+  "category": "homology",
+  "ontology_task": "homology",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 32,
+  "tool_method_count": 12,
+  "ontology_outside_count": 3,
+  "ontology_alt": "ProfileScout ranks 12 of 26 in homology (Combined 16.4, SOTA baseline 21.9). It uses 12 ontology methods; 3 are outside the reference library (3 published in field)."
+}

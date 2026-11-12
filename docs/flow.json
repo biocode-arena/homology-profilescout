@@ -1,0 +1,1198 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "ProfileScout",
+  "category": "homology",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "src/main.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "queries",
+      "label": "Query proteins",
+      "format": "FASTA",
+      "read": true
+    },
+    {
+      "id": "database",
+      "label": "Targets",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hits",
+      "label": "Ranked hits",
+      "format": "TSV: query, target, E, score"
+    }
+  ],
+  "stages": [
+    {
+      "id": "encode",
+      "title": "Encode amino acids",
+      "detail": "Load FASTA as 24 residue codes; define 13- and 11-group seed alphabets.",
+      "methods": [
+        "sequence_representation/alphabet/full_amino_acid_alphabet",
+        "sequence_representation/alphabet/reduced_amino_acid_alphabet"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "queries",
+        "database"
+      ],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            58,
+            58
+          ],
+          "snippet": "const char* aa = \"ARNDCQEGHILKMFPSTWYVBZX*\";"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            89,
+            89
+          ],
+          "snippet": "ALPHA13[i] = map13[i];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            90,
+            90
+          ],
+          "snippet": "ALPHA11[i] = map11[i];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            140,
+            140
+          ],
+          "snippet": "out.data.push_back(CHAR_TO_AA[(unsigned char)c]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1091,
+            1091
+          ],
+          "snippet": "read_fasta(queries_path, queries);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1092,
+            1092
+          ],
+          "snippet": "read_fasta(db_path, db);"
+        }
+      ]
+    },
+    {
+      "id": "bias",
+      "title": "Prepare composition scores",
+      "detail": "Centre 20-residue flanks; scale query bias by 0.3 and target bias by 0.15.",
+      "methods": [
+        "scoring_system/composition_adjustment/local_composition_bias_correction"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            163,
+            163
+          ],
+          "snippet": "const int W = 20;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            180,
+            180
+          ],
+          "snippet": "diff[i] = (sum_win / cnt) - EXP_BG[qi];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            192,
+            192
+          ],
+          "snippet": "double bc = -sym_target * comp_scale * (diff_buf[j] - mean_diff);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            222,
+            222
+          ],
+          "snippet": "bias_corr[i] = -comp_scale * (diff[i] - mean_diff);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1084,
+            1084
+          ],
+          "snippet": "const double comp_scale = 0.3;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1085,
+            1085
+          ],
+          "snippet": "const double sym_target = 0.5;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1108,
+            1108
+          ],
+          "snippet": "const bool precompute_bt = (!force_prefilter && n_db <= 1500000);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1122,
+            1122
+          ],
+          "snippet": "compute_target_bt_vec(db.seq(t), len, sym_target, comp_scale, scale_factor,"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            771,
+            771
+          ],
+          "snippet": "compute_target_bt_vec(db.seq(t), len, sym_target, comp_scale, scale_factor,"
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "title": "Index query seed words",
+      "detail": "Index six five-residue patterns: one contiguous and five spaced; batch 1,600 queries.",
+      "methods": [
+        "index/word_tables/query_word_table",
+        "seeding/exact_words/contiguous_exact_word",
+        "seeding/exact_words/spaced_seed"
+      ],
+      "condition": "If >35,000 targets",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1129,
+            1129
+          ],
+          "snippet": "const bool use_prefilter = force_prefilter || (n_db > 35000);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1147,
+            1147
+          ],
+          "snippet": "const size_t Q_BATCH = 1600;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1172,
+            1172
+          ],
+          "snippet": "if (c1 >= 0) entries1.emplace_back((uint32_t)c1, qtag | i);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1174,
+            1174
+          ],
+          "snippet": "if (c2 >= 0) entries2.emplace_back((uint32_t)c2, qtag | i);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1176,
+            1176
+          ],
+          "snippet": "if (c3 >= 0) entries3.emplace_back((uint32_t)c3, qtag | i);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1178,
+            1178
+          ],
+          "snippet": "if (c4 >= 0) entries4.emplace_back((uint32_t)c4, qtag | i);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1180,
+            1180
+          ],
+          "snippet": "if (c5 >= 0) entries5.emplace_back((uint32_t)c5, qtag | i);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1182,
+            1182
+          ],
+          "snippet": "if (c6 >= 0) entries6.emplace_back((uint32_t)c6, qtag | i);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1186,
+            1186
+          ],
+          "snippet": "tab1.build(371293u, entries1);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1190,
+            1190
+          ],
+          "snippet": "tab5.build(161051u, entries5);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            656,
+            656
+          ],
+          "snippet": "c2 = ALPHA13[s[pos+2]], c3 = ALPHA13[s[pos+3]], c4 = ALPHA13[s[pos+4]];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            663,
+            663
+          ],
+          "snippet": "c2 = ALPHA13[s[pos+3]], c3 = ALPHA13[s[pos+4]], c4 = ALPHA13[s[pos+5]];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            684,
+            684
+          ],
+          "snippet": "c2 = ALPHA11[s[pos+3]], c3 = ALPHA11[s[pos+5]], c4 = ALPHA11[s[pos+6]];"
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "title": "Extend seed matches",
+      "detail": "Scan targets with ungapped X-drop 24; keep up to 8,500 candidates per query.",
+      "methods": [
+        "prefilter/ungapped_filtering/ungapped_extension"
+      ],
+      "condition": "If >35,000 targets",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            720,
+            720
+          ],
+          "snippet": "const int X_DROP = 24;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            730,
+            730
+          ],
+          "snippet": "} else if (max_fwd - cur > X_DROP) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            736,
+            736
+          ],
+          "snippet": "if (max_fwd < 14) return max_fwd;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1220,
+            1220
+          ],
+          "snippet": "int sc = extend_ungapped_xdrop(q_sub, qlen, tseq, tlen, qpos, j, end_j);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1244,
+            1244
+          ],
+          "snippet": "for (uint32_t k = b; k < e; ++k) process_posting(tab1.post[k], j, tseq, tlen);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1274,
+            1274
+          ],
+          "snippet": "int raw_comb = (int)best1[qloc] + (best2[qloc] > 18 ? (int)((best2[qloc] - 18) / 2) : 0);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1148,
+            1148
+          ],
+          "snippet": "const size_t max_stage1_ungapped = 8500;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1317,
+            1317
+          ],
+          "snippet": "cvec.resize(max_stage1_ungapped);"
+        }
+      ]
+    },
+    {
+      "id": "reseed",
+      "title": "Expand retrieval seeds",
+      "detail": "Use up to two profiles to seed from 15 homologs and two consensus sequences.",
+      "methods": [],
+      "condition": "If >35,000 targets",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1349,
+            1349
+          ],
+          "snippet": "int raw8 = sw_avx2_u8(q_profs[qloc], db.seq(t), db.len(t), ws);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1352,
+            1352
+          ],
+          "snippet": "if (raw8 >= 255 - (int)q_profs[qloc].bias8 || bs8 >= 31.0) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1395,
+            1395
+          ],
+          "snippet": "for (int pre_iter = 1; pre_iter <= 2; ++pre_iter) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1461,
+            1461
+          ],
+          "snippet": "if (msa_rows.size() <= 1) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1463,
+            1463
+          ],
+          "snippet": "build_pssm_from_msa(qseq, qlen, msa_rows, conf_weights, beta_pseudo, iter1_pssm[qloc]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1499,
+            1499
+          ],
+          "snippet": "if (!final_msa_tids.empty()) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1502,
+            1502
+          ],
+          "snippet": "if (!final_msa_seed_red[m] && n_seeded_homologs < 15) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1505,
+            1505
+          ],
+          "snippet": "add_seq_seeds_to_s2(db.seq(tid), db.len(tid), final_msa_tpos_maps[m].data(), n_seeded_homologs <= 3);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1524,
+            1524
+          ],
+          "snippet": "add_seq_seeds_to_s2(cons1.data(), qlen, nullptr, true);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1525,
+            1525
+          ],
+          "snippet": "add_seq_seeds_to_s2(cons2.data(), qlen, nullptr, true);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1324,
+            1324
+          ],
+          "snippet": "cvec[i].first = (i < 2200) ? 1 : 0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1528,
+            1528
+          ],
+          "snippet": "size_t keep_gapped = std::min((size_t)1200, n_s1);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1537,
+            1537
+          ],
+          "snippet": "if (cvec[i].first) kept_cvec.push_back(cvec[i]);"
+        }
+      ]
+    },
+    {
+      "id": "retrieve",
+      "title": "Rescan and combine candidates",
+      "detail": "Rescan; keep 2,000 ungapped + 800 gapped hits; union with first-pass hits.",
+      "methods": [
+        "prefilter/candidate_selection/ranked_candidate_cutoff"
+      ],
+      "condition": "If >35,000 targets",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1553,
+            1553
+          ],
+          "snippet": "s2_tab1.build(371293u, s2_e1);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1586,
+            1586
+          ],
+          "snippet": "int sc = extend_ungapped_xdrop(q_sub, qlen, tseq, tlen, qpos, j, end_j);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1685,
+            1685
+          ],
+          "snippet": "if (cvec2.size() > 2000) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1694,
+            1694
+          ],
+          "snippet": "int raw8 = sw_avx2_u8(q_profs[qloc], db.seq(t), db.len(t), ws);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1698,
+            1698
+          ],
+          "snippet": "size_t keep_rem = std::min((size_t)800, rem);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1707,
+            1707
+          ],
+          "snippet": "for (const auto& pr : stage1_cands[qloc]) cand_tids.push_back(pr.second);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1708,
+            1708
+          ],
+          "snippet": "for (const auto& pr : cvec2) cand_tids.push_back(pr.second);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1710,
+            1710
+          ],
+          "snippet": "cand_tids.erase(std::unique(cand_tids.begin(), cand_tids.end()), cand_tids.end());"
+        }
+      ]
+    },
+    {
+      "id": "align",
+      "title": "Score local alignments",
+      "detail": "Smith–Waterman, BLOSUM62, gaps 11/1; screen in 8 bits, then score in 16 bits.",
+      "methods": [
+        "gapped_alignment/matrix_dp/full_matrix_dp",
+        "scoring_system/substitution_scoring/matrix_with_affine_gaps"
+      ],
+      "condition": null,
+      "drops": "Nonself query reversals",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1133,
+            1133
+          ],
+          "snippet": "for (size_t t = 0; t < n_db; ++t) all_tids[t] = (uint32_t)t;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1140,
+            1140
+          ],
+          "snippet": "run_query_stage3(q, all_tids, queries, db, global_db_bt, db_len_pen,"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1712,
+            1712
+          ],
+          "snippet": "run_query_stage3(q, cand_tids, queries, db, global_db_bt, db_len_pen,"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            228,
+            228
+          ],
+          "snippet": "double val = (a < 20) ? (BLOSUM62[a][q[i]] + bias_corr[i]) : (double)BLOSUM62[a][q[i]];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            817,
+            817
+          ],
+          "snippet": "const int GAP_OPEN = 11 * scale_factor;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            818,
+            818
+          ],
+          "snippet": "const int GAP_EXT = 1 * scale_factor;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            789,
+            789
+          ],
+          "snippet": "int raw8 = sw_avx2_u8(qp, tseq, tlen, ws);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            790,
+            790
+          ],
+          "snippet": "if (raw8 < 255 - (int)qp.bias8) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            792,
+            792
+          ],
+          "snippet": "if (bs8 < min_u8_bs) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            797,
+            797
+          ],
+          "snippet": "int raw16 = sw_avx2_i16_sym(qp, tseq, bt_ptr, tlen, GAP_OPEN_16, GAP_EXT_16, ws);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            837,
+            837
+          ],
+          "snippet": "if (!same_id(db.id(t), qid) && is_exact_reverse(qseq, qlen, db.seq(t), db.len(t))) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            838,
+            838
+          ],
+          "snippet": "pass1_bs[ci] = -100.0f;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            351,
+            351
+          ],
+          "snippet": "vH = _mm256_subs_epu8(_mm256_adds_epu8(vH, prof[s]), vBias);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            353,
+            353
+          ],
+          "snippet": "vH = _mm256_max_epu8(vH, _mm256_max_epu8(vE_cur, vF));"
+        }
+      ]
+    },
+    {
+      "id": "select",
+      "title": "Select profile homologs",
+      "detail": "Trace the top 180 hits; require score 34–35.8 and 25 residues; keep up to 59 homologs.",
+      "methods": [
+        "search_strategy/pass_structure/iterative_profile_search"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1080,
+            1080
+          ],
+          "snippet": "const int n_iters = 4;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            857,
+            857
+          ],
+          "snippet": "for (int iter = 1; iter < n_iters; ++iter) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            858,
+            858
+          ],
+          "snippet": "std::partial_sort(cands.begin(), cands.begin() + std::min((size_t)180, cands.size()), cands.end(),"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            879,
+            879
+          ],
+          "snippet": "double iter_thresh = (iter == 1 && has_strong_iter1) ? std::max(bs_thresh, 35.8) : bs_thresh;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            885,
+            885
+          ],
+          "snippet": "if (bs < iter_thresh) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            886,
+            886
+          ],
+          "snippet": "if (same_id(db.id(tid), qid)) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            904,
+            904
+          ],
+          "snippet": "sw_align_to_query(qseq, qlen, qp.bias_corr.data(),"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            908,
+            908
+          ],
+          "snippet": "if (matches < 25) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            910,
+            910
+          ],
+          "snippet": "if (id_frac > 0.96) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            924,
+            924
+          ],
+          "snippet": "if (frac > 0.92) { redundant = true; break; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            943,
+            943
+          ],
+          "snippet": "if (msa_rows.size() >= 60) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            946,
+            946
+          ],
+          "snippet": "if (msa_rows.size() <= 1) break;"
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "title": "Build profiles and rescore",
+      "detail": "Use weighted log-odds with pseudocount 11; blend 85 % new and 15 % prior scores.",
+      "methods": [
+        "scoring_system/profile_scoring/position_specific_score_matrix"
+      ],
+      "condition": "If homologs retained",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            581,
+            581
+          ],
+          "snippet": "seq_weights[k] += 1.0 / (double)(r_types * counts[aa]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            589,
+            589
+          ],
+          "snippet": "seq_weights[k] = (seq_weights[k] / (double)aligned_cols[k]) * conf_weights[k];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            642,
+            642
+          ],
+          "snippet": "double q_prob = (alpha * f[a] + beta_pseudo * g[a]) / (alpha + beta_pseudo);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            643,
+            643
+          ],
+          "snippet": "col_scores[a] = std::log(std::max(q_prob, 1e-12) / BG_FREQ[a]) / UNGAPPED_LAMBDA;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            646,
+            646
+          ],
+          "snippet": "double shift = std::min(0.0, target_exp - exp_col);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1082,
+            1082
+          ],
+          "snippet": "const double beta_pseudo = 11.0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            948,
+            948
+          ],
+          "snippet": "build_pssm_from_msa(qseq, qlen, msa_rows, conf_weights, beta_pseudo, cur_pssm);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            949,
+            949
+          ],
+          "snippet": "qp.build_from_pssm(cur_pssm, qlen, scale_factor);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            956,
+            956
+          ],
+          "snippet": "double pssm_bs = score_target_2level_lazy("
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            959,
+            959
+          ],
+          "snippet": "cur_bs[ci] = (float)(0.15 * cur_bs[ci] + 0.85 * pssm_bs);"
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Check homolog support",
+      "detail": "Suppress reversals; use up to 10 representatives to boost the top 1,200 hits.",
+      "methods": [],
+      "condition": "If homologs retained",
+      "drops": "Exact homolog reversals",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            969,
+            969
+          ],
+          "snippet": "if (is_exact_reverse(hseq, hlen, db.seq(t), hlen)) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            970,
+            970
+          ],
+          "snippet": "cur_bs[ci] = -100.0f;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1081,
+            1081
+          ],
+          "snippet": "const int max_fps_homologs = 10;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            939,
+            939
+          ],
+          "snippet": "!rep_redundant && bs >= 36.0f && (int)rep_homologs.size() < max_fps_homologs"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            976,
+            976
+          ],
+          "snippet": "if (fps_weight > 0.0 && !rep_homologs.empty()) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            977,
+            977
+          ],
+          "snippet": "size_t fps_pool_sz = std::min((size_t)1200, n_cand);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            998,
+            998
+          ],
+          "snippet": "if (same_aa_composition(db.seq(hid), db.len(hid), db.seq(t), db.len(t))) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1009,
+            1009
+          ],
+          "snippet": "double bonus = fps_weight * (0.4 * max1 + 0.4 * max2 + 0.5 * mean_excess);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1011,
+            1011
+          ],
+          "snippet": "cur_bs[ci] += (float)bonus;"
+        }
+      ]
+    },
+    {
+      "id": "cap",
+      "title": "Limit profile score gains",
+      "detail": "Cap gains for profile contributors admitted below score 38; use slope 1.5.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1079,
+            1079
+          ],
+          "snippet": "const double cap_slope = 1.5;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1017,
+            1017
+          ],
+          "snippet": "if (cap_slope > 0.0) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1019,
+            1019
+          ],
+          "snippet": "if (ever_in_msa[ci]) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1020,
+            1020
+          ],
+          "snippet": "float rank_indep = first_msa_bs[ci] + 2.0f * fps_bonus_vec[ci];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1021,
+            1021
+          ],
+          "snippet": "if (rank_indep < 38.0f && cur_bs[ci] < 90.0f) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1022,
+            1022
+          ],
+          "snippet": "float max_rank = rank_indep + (float)cap_slope * std::max(0.0f, rank_indep - 33.0f);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1024,
+            1024
+          ],
+          "snippet": "rank_bs[ci] = max_rank + 0.25f * (rank_bs[ci] - max_rank);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1027,
+            1027
+          ],
+          "snippet": "if (first_msa_bs[ci] < 38.0f) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1028,
+            1028
+          ],
+          "snippet": "float max_rep = first_msa_bs[ci] + (float)cap_slope * std::max(0.0f, first_msa_bs[ci] - 33.0f);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1030,
+            1030
+          ],
+          "snippet": "report_bs[ci] = max_rep + 0.05f * (report_bs[ci] - max_rep);"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Rank and report hits",
+      "detail": "Keep E ≤ 10 and at most 4,000 hits; enforce descending reported scores; write TSV.",
+      "methods": [],
+      "condition": null,
+      "drops": "E > 10 or rank > 4,000",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1041,
+            1041
+          ],
+          "snippet": "double evalue_check = (double)n_db * 150.0 * avg_db_len * std::pow(2.0, -(double)report_bs[ci]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1042,
+            1042
+          ],
+          "snippet": "if (evalue_check <= 10.0) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1046,
+            1046
+          ],
+          "snippet": "std::sort(chits.begin(), chits.end(), [](const CandHit& a, const CandHit& b) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1050,
+            1050
+          ],
+          "snippet": "if (chits.size() > 4000) chits.resize(4000);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1054,
+            1054
+          ],
+          "snippet": "chits[i].rep_bs = chits[i + 1].rep_bs;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1062,
+            1062
+          ],
+          "snippet": "double evalue = (double)n_db * 150.0 * avg_db_len * std::pow(2.0, -(double)b);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1726,
+            1726
+          ],
+          "snippet": "std::fprintf(out_fp, \"%s\\t%s\\t%.3e\\t%.2f\\n\", qid, db.id(h.target_idx), h.evalue, h.bitscore);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "encode"
+    ],
+    [
+      "bias"
+    ],
+    [
+      "seed"
+    ],
+    [
+      "extend"
+    ],
+    [
+      "reseed"
+    ],
+    [
+      "retrieve"
+    ],
+    [
+      "align"
+    ],
+    [
+      "select"
+    ],
+    [
+      "profile"
+    ],
+    [
+      "support"
+    ],
+    [
+      "cap"
+    ],
+    [
+      "report"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 7,
+      "last_row": 8,
+      "label": "Up to 3 rounds; stop without homologs"
+    }
+  ],
+  "bypass": [
+    {
+      "from": "bias",
+      "to": "align",
+      "label": "≤35,000 targets"
+    }
+  ]
+}
