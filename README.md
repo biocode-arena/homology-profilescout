@@ -22,14 +22,12 @@ Rank 12 of 26 in the homology Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How ProfileScout works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-It scores with BLOSUM62 and affine gaps of 11 open and 1 extend, run as an 8-bit AVX2 striped Smith-Waterman (22 and 2) and a 16-bit one (88 and 8), with a windowed composition-bias term of weight 0.3 split between query and target.
-Bit scores use lambda 0.267 and K 0.041 with a length penalty, and E equals the target count times 150 times the mean target length times 2^-bitscore; hits above E 10 are dropped and at most 4,000 hits per query are written.
-With 35,000 targets or fewer, every query is aligned to every target.
-Larger databases are processed in batches of 1,600 queries: six weight-5 spaced seeds (four in a 13-state alphabet, two in an 11-state alphabet) go into CSR tables, one parallel scan of all targets runs an ungapped X-drop extension (X 24) on every seed hit not already covered on its diagonal, and the best 8,500 targets per query advance.
-Each query then builds a PSSM from up to 60 hits with bit score of at least 34, projects up to 15 hits and the PSSM consensus into a second seed table, and scans the whole database a second time.
-The final stage rescores all candidates in up to 4 passes (one single-sequence pass, then PSSM passes), adds a bonus from up to 10 representative homologs, rejects exact reverses of the query or of recruited homologs, and damps scores of borderline hits that entered the alignment.
-OpenMP parallelizes the database scans over targets and the per-query stages over queries; FASTA reading, seed-table sorting, the batch loop and output writing are single-threaded.
-The code has no seed-posting cap and no time budget, scans the full database twice per query batch, and in the all-against-all path aligns every query-target pair in up to 4 passes.
+- Uses exhaustive BLOSUM62 AVX2 striped Smith-Waterman for up to 35,000 targets, with gap costs 11 to open and 1 to extend
+- Shortlists 8,500 targets per query in larger databases with six weight-5 spaced seeds and ungapped extension (X-drop 24)
+- Builds PSSMs from up to 60 hits scoring at least 34 bits for a second full database scan
+- Rescores candidates in up to 4 passes, beginning with single-sequence scoring and then using PSSMs
+- Rejects exact reverses of the query or recruited homologs
+- Writes at most 4,000 hits per query with E at most 10
 
 ## Design compared with established tools
 

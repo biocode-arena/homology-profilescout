@@ -103,7 +103,7 @@
     {
       "id": "bias",
       "title": "Prepare composition scores",
-      "detail": "Centre 20-residue flanks; scale query bias by 0.3 and target bias by 0.15.",
+      "detail": "Centre scores from 20-residue flanks; scale query bias by 0.3 and target bias by 0.15.",
       "methods": [
         "scoring_system/composition_adjustment/local_composition_bias_correction"
       ],
@@ -582,7 +582,7 @@
         "scoring_system/substitution_scoring/matrix_with_affine_gaps"
       ],
       "condition": null,
-      "drops": "Nonself query reversals",
+      "drops": "Reversed queries with other IDs",
       "reads": [],
       "evidence": [
         {
